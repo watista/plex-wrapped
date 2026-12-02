@@ -7,7 +7,7 @@ from app.config import Settings
 
 
 def _settings(**overrides) -> Settings:
-    base = dict(claude_ai_enabled=False, claude_model="claude-opus-5")
+    base = dict(claude_ai_enabled=False, claude_model="claude-opus-5-5")
     base.update(overrides)
     return Settings(**base)
 

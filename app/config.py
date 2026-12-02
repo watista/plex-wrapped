@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     # CLI must be installed and logged in on the machine that runs the compute
     # step. Auth comes from the CLI itself — no API key is configured here.
     claude_ai_enabled: bool = False
-    claude_model: str = "claude-opus-5"
+    claude_model: str = "claude-opus-5-5"
     claude_timeout_seconds: int = 120
     # Cap on `claude` CLI runs happening at once. Computing users in parallel
     # would otherwise start one subprocess per worker.

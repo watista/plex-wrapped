@@ -292,7 +292,7 @@ npm install -g @anthropic-ai/claude-code
 
 ```env
 CLAUDE_AI_ENABLED=true
-CLAUDE_MODEL=claude-opus-5
+CLAUDE_MODEL=claude-opus-5-5
 CLAUDE_TIMEOUT_SECONDS=120
 CLAUDE_MAX_CONCURRENCY=2      # parallel `claude` runs during compute
 # CLAUDE_AGENT_CWD=          # optional; empty = project root
@@ -504,7 +504,7 @@ Mount `.env`, `data/`, `config/user_mapping.json`, and `config/music_overrides.j
 | `FFMPEG_LOCATION` | Path to `ffmpeg` binary or directory (compute host) |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Optional soundtrack search refinement |
 | `CLAUDE_AI_ENABLED` | Enable AI punchlines during compute |
-| `CLAUDE_MODEL` | Model id or CLI alias (default: `claude-opus-5`; empty = CLI default) |
+| `CLAUDE_MODEL` | Model id or CLI alias (default: `claude-opus-5-5`; empty = CLI default) |
 | `CLAUDE_TIMEOUT_SECONDS` | Max seconds per AI request |
 | `CLAUDE_MAX_CONCURRENCY` | Max `claude` CLI runs at once during a parallel compute (default: `2`) |
 | `CLAUDE_AGENT_CWD` | Working directory for the local Claude agent |
