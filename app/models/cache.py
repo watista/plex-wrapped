@@ -72,6 +72,15 @@ class WrappedCache:
             return None
         return json.loads(row["payload_json"])
 
+    def list_for_year(self, year: int) -> list[tuple[int, dict[str, Any]]]:
+        """All cached payloads for ``year`` as ``(user_id, payload)``, ordered by user id."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT user_id, payload_json FROM wrapped_cache WHERE year = ? ORDER BY user_id",
+                (year,),
+            ).fetchall()
+        return [(int(row["user_id"]), json.loads(row["payload_json"])) for row in rows]
+
     def set(self, user_id: int, year: int, payload: dict[str, Any]) -> None:
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:

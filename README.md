@@ -329,6 +329,14 @@ Returns a URL like `http://localhost:8000/w/...`.
 
 Optional body fields: `year`, `max_views`.
 
+**All users at once:** run this on the web server (it needs the production `.env` so `PUBLIC_URL`, `SHARE_LINK_SECRET` and the database match the running app):
+
+```bash
+python scripts/generate_share_links.py
+```
+
+It creates a link for every user with a cached wrapped for `WRAPPED_YEAR` and writes `data/share_links_<year>.csv` (`user_id`, `display_name`, `username`, `telegram_id`, `plex_email`, `url`; contact columns come from `config/user_mapping.json`). Flags: `--year`, `--user-id N` (repeatable), `--max-views N`, `--output PATH`. Every run mints new links; earlier ones stay valid until they expire. Links expire after `SHARE_LINK_EXPIRY_DAYS`, so set that before generating.
+
 ### List unique devices
 
 Collect every distinct Plex **player name** seen across all Tautulli users. Use this to discover which device icons you need (e.g. for the “Jouw scherm” slide) before adding custom artwork:
@@ -385,6 +393,7 @@ Returns `200` when Tautulli is reachable, or `503` with an error message when it
 |--------|---------|
 | `scripts/compute_wrapped.py` | Pre-compute production cache (+ slide music, optional AI). See flags above. |
 | `scripts/load_test_wrapped.py` | Load fixture JSON into `data/wrapped_test.db`. See flags above. |
+| `scripts/generate_share_links.py` | Create a login link for every user with a wrapped and save them as CSV. See [Share links](#share-links). |
 | `scripts/generate_device_icons.py` | Regenerate `static/js/device-icons.js` from `data/known_devices.json` (see `data/known_devices.json.example`) |
 | `scripts/setup_audio_placeholders.py` | Legacy — create silent genre/year MP3 placeholders (optional) |
 

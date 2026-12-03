@@ -1,12 +1,21 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from app.config import Settings, get_settings
 from app.models.cache import WrappedCache
+
+
+@dataclass
+class UserLink:
+    user_id: int
+    username: str
+    display_name: str
+    url: str
 
 
 class ShareLinkManager:
@@ -25,6 +34,32 @@ class ShareLinkManager:
         expires = datetime.now(timezone.utc) + timedelta(days=self.settings.share_link_expiry_days)
         self.cache.record_share_link(token_hash, user_id, year, expires, max_views)
         return f"{self.settings.public_url.rstrip('/')}/w/{token}"
+
+    def create_links_for_year(
+        self,
+        year: int | None = None,
+        *,
+        user_ids: set[int] | None = None,
+        max_views: int | None = None,
+    ) -> list[UserLink]:
+        """Create a fresh share link for every user with a cached wrapped in ``year``.
+
+        Each call mints new tokens; links handed out earlier stay valid until they expire.
+        """
+        year = year or self.settings.wrapped_year
+        links: list[UserLink] = []
+        for user_id, payload in self.cache.list_for_year(year):
+            if user_ids and user_id not in user_ids:
+                continue
+            links.append(
+                UserLink(
+                    user_id=user_id,
+                    username=str(payload.get("username") or ""),
+                    display_name=str(payload.get("display_name") or ""),
+                    url=self.create_link(user_id, year, max_views),
+                )
+            )
+        return links
 
     def validate_token(self, token: str) -> tuple[int, int] | None:
         max_age = self.settings.share_link_expiry_days * 86400
