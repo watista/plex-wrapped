@@ -114,3 +114,40 @@ def test_session_stores_username(settings):
     set_session_user_id(response, 7, settings, username="plexuser")
     cookie = response.headers.get("set-cookie", "")
     assert "wrapped_session=" in cookie
+
+
+def _service_with_mapping(settings, tmp_path, *, mapping=None):
+    from app.models.cache import WrappedCache
+
+    mapping_path = tmp_path / "user_mapping.json"
+    mapping_path.write_text(json.dumps(mapping or {}), encoding="utf-8")
+    settings.user_mapping_path = str(mapping_path)
+    cache = WrappedCache(settings, database_path=str(tmp_path / "wrapped.db"))
+    cache.set(1, settings.wrapped_year, {"display_name": "plexuser", "username": "plexuser"})
+    telegram = MagicMock()
+    service = ActivityService(settings, cache, logger=MagicMock(spec=ActivityLogger), telegram=telegram)
+    request = MagicMock()
+    request.cookies = {}
+    return service, telegram, request
+
+
+def test_share_link_notifies_only_when_wrapped_loads(settings, tmp_path):
+    service, telegram, request = _service_with_mapping(settings, tmp_path)
+
+    # The page fetch itself (what a link-preview bot does) must stay silent.
+    service.log_login(request, user_id=1, username="plexuser", login_method="share_link", notify_telegram=False)
+    service.record_client_event(request, 1, ActivityEventBody(event="slide_view", metadata={"share_mode": True}))
+    service.record_client_event(request, 1, ActivityEventBody(event="wrapped_loaded", metadata={"share_mode": False}))
+    telegram.send_login_notification.assert_not_called()
+
+    service.record_client_event(request, 1, ActivityEventBody(event="wrapped_loaded", metadata={"share_mode": True}))
+    telegram.send_login_notification.assert_called_once()
+    assert telegram.send_login_notification.call_args.kwargs["login_method"] == "share_link"
+
+
+def test_display_name_prefers_user_mapping(settings, tmp_path):
+    service, _, _ = _service_with_mapping(
+        settings, tmp_path, mapping={"555": {"plex_user_id": 1, "display_name": "Joe"}}
+    )
+    assert service.resolve_display_name(1) == "Joe"
+    assert service.resolve_display_name(2) is None

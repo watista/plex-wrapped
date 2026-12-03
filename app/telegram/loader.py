@@ -53,6 +53,28 @@ def load_user_mapping(settings: Settings | None = None) -> dict[str, dict[str, A
     return load_json_dict(path)
 
 
+def mapped_display_name(user_id: int, settings: Settings | None = None) -> str | None:
+    """The ``display_name`` set for this Plex user in user_mapping.json, if any.
+
+    Test-database users are named by the test manifest, not by the mapping.
+    """
+    settings = settings or get_settings()
+    if settings.use_test_database:
+        return None
+    for entry in load_user_mapping(settings).values():
+        if not isinstance(entry, dict):
+            continue
+        try:
+            if int(entry.get("plex_user_id")) != user_id:
+                continue
+        except (TypeError, ValueError):
+            continue
+        name = str(entry.get("display_name") or "").strip()
+        if name:
+            return name
+    return None
+
+
 def load_telegram_data(settings: Settings | None = None, year: int | None = None) -> TelegramData:
     settings = settings or get_settings()
     year = year or settings.wrapped_year

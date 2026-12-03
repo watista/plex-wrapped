@@ -27,6 +27,7 @@ from app.models.cache import WrappedCache
 from app.tautulli.client import TautulliClient, TautulliError
 from app.wrapped.posters import plex_poster_paths, rating_key_from_poster_path
 from app.tautulli.devices import collect_unique_devices
+from app.telegram.loader import mapped_display_name
 from app.models.schemas import WrappedPayload
 
 from app.wrapped.youtube_audio import is_valid_video_id
@@ -329,12 +330,16 @@ def share_wrapped(request: Request, token: str):
         or f"user_{user_id}"
     )
 
+    # Link-preview bots (Telegram, WhatsApp, ...) fetch this URL as soon as the link
+    # is pasted in a chat. Only log here; the Telegram alert is sent once the page
+    # really runs in a browser (see ActivityService.record_client_event).
     activity.log_login(
         request,
         user_id=user_id,
         username=username,
         login_method="share_link",
         year=year,
+        notify_telegram=False,
     )
 
     response = templates.TemplateResponse(
@@ -386,6 +391,7 @@ def api_wrapped(request: Request):
     payload = WrappedPayload(**cached)
 
     data = payload.model_dump()
+    data["display_name"] = mapped_display_name(user_id, settings) or data["display_name"]
     data["total_watch_time_formatted"] = _format_duration(payload.total_watch_seconds)
     localize_wrapped_payload(data, translator)
     return data

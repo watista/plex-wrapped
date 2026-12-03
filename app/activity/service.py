@@ -10,6 +10,7 @@ from app.activity.telegram import TelegramNotifier
 from app.auth.plex_oauth import get_session_user_id, get_session_username
 from app.config import Settings
 from app.models.cache import WrappedCache
+from app.telegram.loader import mapped_display_name
 
 
 class ActivityService:
@@ -38,6 +39,9 @@ class ActivityService:
         return f"user_{user_id}"
 
     def resolve_display_name(self, user_id: int, year: int | None = None) -> str | None:
+        mapped = mapped_display_name(user_id, self.settings)
+        if mapped:
+            return mapped
         lookup_year = year if year is not None else self.settings.wrapped_year
         cached = self.cache.get(user_id, lookup_year)
         if not cached:
@@ -104,3 +108,14 @@ class ActivityService:
                     fields[key] = value
 
         self.logger.log(username, body.event, **fields)
+
+        # A share link counts as opened once the wrapped has loaded in a real browser;
+        # link-preview bots fetch the page but never run its JavaScript.
+        if body.event == "wrapped_loaded" and body.metadata.get("share_mode") is True:
+            self.telegram.send_login_notification(
+                username=username,
+                display_name=self.resolve_display_name(user_id, lookup_year),
+                login_method="share_link",
+                year=lookup_year,
+                user_id=user_id,
+            )
